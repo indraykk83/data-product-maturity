@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Products — Architectural Maturity Model</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #04060c;
+  --grid: rgba(255,255,255,0.03);
+  --l1: #ef4444; --l1g: #7f1d1d; --l1s: rgba(239,68,68,0.15);
+  --l2: #f97316; --l2g: #7c2d12; --l2s: rgba(249,115,22,0.15);
+  --l3: #eab308; --l3g: #713f12; --l3s: rgba(234,179,8,0.15);
+  --l4: #22c55e; --l4g: #14532d; --l4s: rgba(34,197,94,0.15);
+  --l5: #3b82f6; --l5g: #1e3a8a; --l5s: rgba(59,130,246,0.15);
+  --text: #f1f5f9;
+  --muted: #64748b;
+  --mono: 'Space Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ── BACKGROUND ── */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+.bg-glow {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% -10%, rgba(59,130,246,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at -10% 50%, rgba(139,92,246,0.05) 0%, transparent 70%);
+}
+
+/* ── HEADER ── */
+header {
+  position: relative; z-index: 10;
+  padding: 52px 60px 0;
+  max-width: 1400px; margin: 0 auto;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.eyebrow::before {
+  content: ''; display: block; width: 30px; height: 1px;
+  background: var(--muted);
+}
+h1 {
+  font-family: var(--mono); font-size: clamp(22px, 3.5vw, 42px);
+  font-weight: 700; line-height: 1.2; color: var(--text);
+  margin-bottom: 8px;
+}
+h1 em { font-style: normal; color: #3b82f6; }
+.subtitle {
+  font-size: 15px; color: var(--muted); font-weight: 300;
+  max-width: 560px; line-height: 1.6;
+}
+.meta-row {
+  display: flex; gap: 24px; margin-top: 16px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
+
+/* ── PIPELINE CANVAS ── */
+.pipeline-wrap {
+  position: relative; z-index: 10;
+  padding: 60px 60px 20px;
+  max-width: 1400px; margin: 0 auto;
+  overflow: visible;
+}
+
+.pipeline-svg-wrap {
+  width: 100%; overflow: visible;
+}
+
+/* ── LEVEL NODES ── */
+.level-node {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.level-node.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Node circle */
+.node-circle {
+  transition: all 0.3s ease;
+  cursor: pointer;
+  filter: drop-shadow(0 0 0 transparent);
+}
+.node-circle:hover {
+  filter: drop-shadow(0 0 24px currentColor);
+}
+
+/* ── FLOWING ARROW PATH ── */
+.flow-path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.flow-path.visible { opacity: 1; }
+
+/* Animated dash flow */
+.flow-path.animated {
+  stroke-dasharray: 8 14;
+  animation: dashFlow 1.5s linear infinite;
+}
+@keyframes dashFlow {
+  to { stroke-dashoffset: -22; }
+}
+
+/* Arrow head */
+.arrow-head { transition: opacity 0.5s ease; opacity: 0; }
+.arrow-head.visible { opacity: 1; }
+
+/* Particle dot on path */
+.path-particle {
+  opacity: 0;
+  animation: none;
+}
+.path-particle.active {
+  opacity: 1;
+  animation: moveParticle var(--dur, 2s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* ── DETAIL CARDS ── */
+.cards-wrap {
+  position: relative; z-index: 10;
+  padding: 0 60px 80px;
+  max-width: 1400px; margin: 0 auto;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+
+.level-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 16px;
+  padding: 24px 20px;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s ease, transform 0.6s ease, border-color 0.3s, box-shadow 0.3s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.level-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: 16px 16px 0 0;
+}
+.level-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% -20%, var(--accent-s), transparent 70%);
+  opacity: 0; transition: opacity 0.4s;
+}
+.level-card:hover::after { opacity: 1; }
+.level-card.visible { opacity: 1; transform: translateY(0); }
+.level-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 40px var(--accent-s), 0 8px 32px rgba(0,0,0,0.4);
+  transform: translateY(-4px);
+}
+.level-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 50px var(--accent-s);
+}
+
+.card-level-num {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.card-level-num .num-badge {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent-s); border: 1px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+}
+.card-title {
+  font-family: var(--mono); font-size: 15px; font-weight: 700;
+  margin-bottom: 6px; color: var(--text);
+}
+.card-def {
+  font-size: 11.5px; color: var(--muted); line-height: 1.6;
+  margin-bottom: 14px; font-style: italic;
+}
+.card-caps {
+  display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px;
+}
+.cap-item {
+  display: flex; align-items: flex-start; gap: 7px;
+  font-size: 11px; color: rgba(241,245,249,0.75); line-height: 1.4;
+}
+.cap-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent); flex-shrink: 0; margin-top: 5px;
+}
+.card-impact {
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; flex-direction: column; gap: 5px;
+}
+.impact-item {
+  font-size: 10.5px; display: flex; align-items: center; gap: 6px;
+}
+.impact-icon { font-size: 11px; }
+
+.card-state-badge {
+  position: absolute; top: 16px; right: 16px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+  padding: 3px 8px; border-radius: 20px;
+  background: var(--accent-s); border: 1px solid var(--accent);
+  color: var(--accent); text-transform: uppercase;
+}
+
+.system-flow {
+  font-family: var(--mono); font-size: 9.5px;
+  padding: 8px 10px; border-radius: 8px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  color: var(--accent); margin-top: 10px; line-height: 1.5;
+}
+
+/* ── SUMMARY TABLE ── */
+.summary-wrap {
+  position: relative; z-index: 10;
+  padding: 0 60px 80px;
+  max-width: 1400px; margin: 0 auto;
+}
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.summary-table th {
+  text-align: left; padding: 10px 16px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  color: var(--muted); letter-spacing: 1px; font-size: 10px; text-transform: uppercase;
+}
+.summary-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  color: var(--text); font-size: 11px;
+}
+.summary-table tr:hover td { background: rgba(255,255,255,0.03); }
+.level-dot {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; margin-right: 8px;
+}
+
+/* ── PARTICLE CANVAS ── */
+#particleCanvas {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 100;
+  background: rgba(255,255,255,0.05);
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f97316, #eab308, #22c55e, #3b82f6);
+  width: 0%; transition: width 0.3s ease;
+}
+
+/* ── SCAN LINE EFFECT ── */
+.scanlines {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes pulse-glow {
+  0%, 100% { filter: drop-shadow(0 0 8px currentColor); }
+  50% { filter: drop-shadow(0 0 20px currentColor); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ripple {
+  0% { r: 28; opacity: 0.6; }
+  100% { r: 55; opacity: 0; }
+}
+
+/* ── TOOLTIP ── */
+.tooltip {
+  position: fixed; z-index: 999;
+  background: rgba(4,6,12,0.95);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 12px; color: var(--text);
+  max-width: 220px; pointer-events: none;
+  opacity: 0; transition: opacity 0.2s;
+  backdrop-filter: blur(12px);
+}
+.tooltip.visible { opacity: 1; }
+.tooltip-title { font-family: var(--mono); font-weight: 700; margin-bottom: 6px; }
+.tooltip-body { color: var(--muted); line-height: 1.5; font-size: 11px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) {
+  .cards-grid { grid-template-columns: repeat(3, 1fr); }
+  header, .pipeline-wrap, .cards-wrap, .summary-wrap { padding-left: 30px; padding-right: 30px; }
+}
+@media (max-width: 700px) {
+  .cards-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="scanlines"></div>
+<canvas id="particleCanvas"></canvas>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-title" id="ttTitle"></div>
+  <div class="tooltip-body" id="ttBody"></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="eyebrow">Data Products · Architectural Maturity</div>
+  <h1>The <em>Five Levels</em><br>of Data Product Maturity</h1>
+  <p class="subtitle">From ad-hoc fragmentation to AI-driven self-optimization — a structured evolutionary model for data platform capability.</p>
+  <div class="meta-row">
+    <span>Author: Chatterjee, Indraneel</span>
+    <span>·</span>
+    <span>Created: Mar 20, 2026</span>
+    <span>·</span>
+    <span>2 min read</span>
+  </div>
+</header>
+
+<!-- PIPELINE -->
+<div class="pipeline-wrap">
+  <svg class="pipeline-svg-wrap" id="pipelineSVG" viewBox="0 0 1280 220" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <!-- Gradients for each level -->
+      <radialGradient id="g1" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ef4444" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.4"/>
+      </radialGradient>
+      <radialGradient id="g2" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f97316" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#7c2d12" stop-opacity="0.4"/>
+      </radialGradient>
+      <radialGradient id="g3" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#eab308" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#713f12" stop-opacity="0.4"/>
+      </radialGradient>
+      <radialGradient id="g4" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#22c55e" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#14532d" stop-opacity="0.4"/>
+      </radialGradient>
+      <radialGradient id="g5" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.9"/>
+        <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.4"/>
+      </radialGradient>
+
+      <!-- Arrow markers -->
+      <marker id="arr1" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L8,3 Z" fill="#ef4444"/>
+      </marker>
+      <marker id="arr2" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L8,3 Z" fill="#f97316"/>
+      </marker>
+      <marker id="arr3" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L8,3 Z" fill="#eab308"/>
+      </marker>
+      <marker id="arr4" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L0,6 L8,3 Z" fill="#22c55e"/>
+      </marker>
+
+      <!-- Glow filters -->
+      <filter id="glow1"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="glow5"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="glowsoft"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+
+    <!-- ── CONNECTING PATHS (arrows between nodes) ── -->
+    <!-- L1 → L2 -->
+    <path id="path12" class="flow-path" d="M 195 110 C 230 110, 250 110, 390 110"
+      stroke="#ef4444" marker-end="url(#arr1)"/>
+    <!-- L2 → L3 -->
+    <path id="path23" class="flow-path" d="M 555 110 C 590 110, 610 110, 645 110"
+      stroke="#f97316" marker-end="url(#arr2)"/>
+    <!-- L3 → L4 -->
+    <path id="path34" class="flow-path" d="M 715 110 C 750 110, 770 110, 800 110"
+      stroke="#eab308" marker-end="url(#arr3)"/>
+    <!-- L4 → L5 -->
+    <path id="path45" class="flow-path" d="M 870 110 C 905 110, 925 110, 1000 110"
+      stroke="#22c55e" marker-end="url(#arr4)"/>
+
+    <!-- Animated flow particles on paths -->
+    <circle id="p12a" r="4" fill="#ef4444" opacity="0">
+      <animateMotion dur="2.2s" repeatCount="indefinite" begin="0s" calcMode="linear">
+        <mpath href="#path12"/>
+      </animateMotion>
+    </circle>
+    <circle id="p12b" r="3" fill="#ef4444" opacity="0">
+      <animateMotion dur="2.2s" repeatCount="indefinite" begin="1.1s" calcMode="linear">
+        <mpath href="#path12"/>
+      </animateMotion>
+    </circle>
+    <circle id="p23a" r="4" fill="#f97316" opacity="0">
+      <animateMotion dur="2s" repeatCount="indefinite" begin="0s" calcMode="linear">
+        <mpath href="#path23"/>
+      </animateMotion>
+    </circle>
+    <circle id="p23b" r="3" fill="#f97316" opacity="0">
+      <animateMotion dur="2s" repeatCount="indefinite" begin="1s" calcMode="linear">
+        <mpath href="#path23"/>
+      </animateMotion>
+    </circle>
+    <circle id="p34a" r="4" fill="#eab308" opacity="0">
+      <animateMotion dur="1.8s" repeatCount="indefinite" begin="0s" calcMode="linear">
+        <mpath href="#path34"/>
+      </animateMotion>
+    </circle>
+    <circle id="p34b" r="3" fill="#eab308" opacity="0">
+      <animateMotion dur="1.8s" repeatCount="indefinite" begin="0.9s" calcMode="linear">
+        <mpath href="#path34"/>
+      </animateMotion>
+    </circle>
+    <circle id="p45a" r="4" fill="#22c55e" opacity="0">
+      <animateMotion dur="2.5s" repeatCount="indefinite" begin="0s" calcMode="linear">
+        <mpath href="#path45"/>
+      </animateMotion>
+    </circle>
+    <circle id="p45b" r="3" fill="#22c55e" opacity="0">
+      <animateMotion dur="2.5s" repeatCount="indefinite" begin="1.25s" calcMode="linear">
+        <mpath href="#path45"/>
+      </animateMotion>
+    </circle>
+
+    <!-- ── LEVEL NODES ── -->
+
+    <!-- L1 – INITIAL -->
+    <g class="level-node" id="node1" transform="translate(110,110)"
+       data-tooltip="Level 1: Initial" data-body="Ad-hoc configs, no lineage, high individual dependency">
+      <!-- Ripple rings -->
+      <circle r="28" fill="none" stroke="#ef4444" stroke-width="1" opacity="0.15" id="ripple1a"/>
+      <circle r="28" fill="none" stroke="#ef4444" stroke-width="1" opacity="0.08" id="ripple1b"/>
+      <!-- Node body -->
+      <circle r="48" fill="url(#g1)" stroke="#ef4444" stroke-width="1.5" opacity="0.2"/>
+      <circle r="38" fill="url(#g1)" stroke="#ef4444" stroke-width="2"/>
+      <!-- Icon -->
+      <text text-anchor="middle" dominant-baseline="central" font-size="26" dy="-6">⚠️</text>
+      <!-- Label below -->
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="10" fill="#ef4444" font-weight="700" dy="22">L1</text>
+      <!-- Name tag -->
+      <rect x="-38" y="46" width="76" height="22" rx="4" fill="rgba(239,68,68,0.15)" stroke="rgba(239,68,68,0.4)" stroke-width="1"/>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="9" fill="#ef4444" dy="61">INITIAL</text>
+    </g>
+
+    <!-- L2 – MANAGED -->
+    <g class="level-node" id="node2" transform="translate(473,110)"
+       data-tooltip="Level 2: Managed" data-body="Standardized metadata, structured schema, still static">
+      <circle r="48" fill="url(#g2)" stroke="#f97316" stroke-width="1.5" opacity="0.2"/>
+      <circle r="38" fill="url(#g2)" stroke="#f97316" stroke-width="2"/>
+      <text text-anchor="middle" dominant-baseline="central" font-size="26" dy="-6">🥈</text>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="10" fill="#f97316" font-weight="700" dy="22">L2</text>
+      <rect x="-38" y="46" width="76" height="22" rx="4" fill="rgba(249,115,22,0.15)" stroke="rgba(249,115,22,0.4)" stroke-width="1"/>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="9" fill="#f97316" dy="61">MANAGED</text>
+    </g>
+
+    <!-- L3 – AUTOMATED -->
+    <g class="level-node" id="node3" transform="translate(680,110)"
+       data-tooltip="Level 3: Automated" data-body="Config-driven pipelines, auto DQ jobs, automated workflows">
+      <circle r="48" fill="url(#g3)" stroke="#eab308" stroke-width="1.5" opacity="0.2"/>
+      <circle r="38" fill="url(#g3)" stroke="#eab308" stroke-width="2"/>
+      <text text-anchor="middle" dominant-baseline="central" font-size="26" dy="-6">⚡</text>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="10" fill="#eab308" font-weight="700" dy="22">L3</text>
+      <rect x="-42" y="46" width="84" height="22" rx="4" fill="rgba(234,179,8,0.15)" stroke="rgba(234,179,8,0.4)" stroke-width="1"/>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="9" fill="#eab308" dy="61">AUTOMATED</text>
+    </g>
+
+    <!-- L4 – MEASURABLE -->
+    <g class="level-node" id="node4" transform="translate(835,110)"
+       data-tooltip="Level 4: Measurable" data-body="Metrics per DP, feedback loops, dynamic thresholds">
+      <circle r="48" fill="url(#g4)" stroke="#22c55e" stroke-width="1.5" opacity="0.2"/>
+      <circle r="38" fill="url(#g4)" stroke="#22c55e" stroke-width="2"/>
+      <text text-anchor="middle" dominant-baseline="central" font-size="26" dy="-6">📊</text>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="10" fill="#22c55e" font-weight="700" dy="22">L4</text>
+      <rect x="-46" y="46" width="92" height="22" rx="4" fill="rgba(34,197,94,0.15)" stroke="rgba(34,197,94,0.4)" stroke-width="1"/>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="9" fill="#22c55e" dy="61">MEASURABLE</text>
+    </g>
+
+    <!-- L5 – OPTIMIZED (larger, glowing) -->
+    <g class="level-node" id="node5" transform="translate(1085,110)"
+       data-tooltip="Level 5: Optimized" data-body="AI-driven, self-healing, predictive intelligence, auto-tuning">
+      <!-- Outer glow rings -->
+      <circle r="70" fill="none" stroke="#3b82f6" stroke-width="0.5" opacity="0.1">
+        <animate attributeName="r" values="60;80;60" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.1;0.03;0.1" dur="3s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="55" fill="none" stroke="#3b82f6" stroke-width="0.8" opacity="0.15">
+        <animate attributeName="r" values="50;65;50" dur="2.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.15;0.05;0.15" dur="2.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="55" fill="url(#g5)" stroke="#3b82f6" stroke-width="1.5" opacity="0.2"/>
+      <circle r="45" fill="url(#g5)" stroke="#3b82f6" stroke-width="2.5" filter="url(#glow5)"/>
+      <text text-anchor="middle" dominant-baseline="central" font-size="32" dy="-8">🥇</text>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="11" fill="#3b82f6" font-weight="700" dy="26">L5</text>
+      <rect x="-48" y="54" width="96" height="24" rx="5" fill="rgba(59,130,246,0.2)" stroke="rgba(59,130,246,0.5)" stroke-width="1.5"/>
+      <text text-anchor="middle" font-family="'Space Mono'" font-size="9.5" fill="#3b82f6" font-weight="700" dy="69">OPTIMIZED</text>
+      <!-- AI orbit ring -->
+      <circle r="60" fill="none" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4 8" opacity="0.3">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/>
+      </circle>
+      <!-- Orbiting AI dot -->
+      <circle r="4" fill="#3b82f6" opacity="0.8">
+        <animateMotion dur="8s" repeatCount="indefinite">
+          <mpath href="#orbit5"/>
+        </animateMotion>
+      </circle>
+    </g>
+
+    <!-- Orbit path (hidden) -->
+    <path id="orbit5" d="M 1085 50 A 60 60 0 1 1 1084.99 50" fill="none"/>
+
+    <!-- Progress gradient bar below nodes -->
+    <defs>
+      <linearGradient id="progGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#ef4444"/>
+        <stop offset="25%" stop-color="#f97316"/>
+        <stop offset="50%" stop-color="#eab308"/>
+        <stop offset="75%" stop-color="#22c55e"/>
+        <stop offset="100%" stop-color="#3b82f6"/>
+      </linearGradient>
+    </defs>
+    <rect id="progressRect" x="62" y="172" width="0" height="3" rx="2" fill="url(#progGrad)" opacity="0.6"/>
+
+    <!-- Maturity scale label -->
+    <text x="64" y="192" font-family="'Space Mono'" font-size="9" fill="rgba(100,116,139,0.6)" letter-spacing="1">MATURITY</text>
+    <text x="1150" y="192" font-family="'Space Mono'" font-size="9" fill="rgba(100,116,139,0.6)" letter-spacing="1" text-anchor="end">→ OPTIMIZED</text>
+
+  </svg>
+</div>
+
+<!-- DETAIL CARDS -->
+<div class="cards-wrap">
+  <div class="cards-grid" id="cardsGrid">
+
+    <!-- CARD L1 -->
+    <div class="level-card" id="card1"
+         style="--accent:#ef4444; --accent-s:rgba(239,68,68,0.12);"
+         onclick="highlightLevel(1)">
+      <div class="card-state-badge">AS-IS</div>
+      <div class="card-level-num">
+        <span class="num-badge">1</span> Level 1
+      </div>
+      <div class="card-title">Initial</div>
+      <div class="card-def">"No centralized metadata. Each data product managed independently."</div>
+      <div class="card-caps">
+        <div class="cap-item"><div class="cap-dot"></div><span>Manual onboarding</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Configs in Excel, JSON, scripts</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>No standard schema</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>No lineage tracking</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>No centralized visibility</span></div>
+      </div>
+      <div class="card-impact">
+        <div class="impact-item"><span class="impact-icon">❌</span><span>Low data trust</span></div>
+        <div class="impact-item"><span class="impact-icon">❌</span><span>High operational risk</span></div>
+        <div class="impact-item"><span class="impact-icon">❌</span><span>Slow onboarding</span></div>
+      </div>
+    </div>
+
+    <!-- CARD L2 -->
+    <div class="level-card" id="card2"
+         style="--accent:#f97316; --accent-s:rgba(249,115,22,0.12);"
+         onclick="highlightLevel(2)">
+      <div class="card-state-badge">TO-BE</div>
+      <div class="card-level-num">
+        <span class="num-badge">2</span> Level 2
+      </div>
+      <div class="card-title">Managed</div>
+      <div class="card-def">"Centralized DP table with standardized schema — still largely static."</div>
+      <div class="card-caps">
+        <div class="cap-item"><div class="cap-dot"></div><span>Structured metadata (Delta)</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Standard onboarding template</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Basic DQ rule definitions</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>SLA definitions captured</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Manual validation process</span></div>
+      </div>
+      <div class="card-impact">
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Consistency achieved</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Reduced onboarding errors</span></div>
+        <div class="impact-item"><span class="impact-icon">❌</span><span>Still operationally heavy</span></div>
+      </div>
+    </div>
+
+    <!-- CARD L3 -->
+    <div class="level-card" id="card3"
+         style="--accent:#eab308; --accent-s:rgba(234,179,8,0.12);"
+         onclick="highlightLevel(3)">
+      <div class="card-level-num">
+        <span class="num-badge">3</span> Level 3
+      </div>
+      <div class="card-title">Automated</div>
+      <div class="card-def">"DP table becomes a system of execution, not just storage."</div>
+      <div class="card-caps">
+        <div class="cap-item"><div class="cap-dot"></div><span>Config-driven pipeline generation</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Auto-provisioning of DQ jobs</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Pre-dependency validation</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Automated onboarding workflows</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Basic alert generation</span></div>
+      </div>
+      <div class="card-impact">
+        <div class="impact-item"><span class="impact-icon">✔</span><span>30–70% less manual effort</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Faster onboarding</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Improved consistency</span></div>
+      </div>
+    </div>
+
+    <!-- CARD L4 -->
+    <div class="level-card" id="card4"
+         style="--accent:#22c55e; --accent-s:rgba(34,197,94,0.12);"
+         onclick="highlightLevel(4)">
+      <div class="card-level-num">
+        <span class="num-badge">4</span> Level 4
+      </div>
+      <div class="card-title">Measurable</div>
+      <div class="card-def">"DP table becomes observability-driven with feedback loops."</div>
+      <div class="card-caps">
+        <div class="cap-item"><div class="cap-dot"></div><span>Runtime, failure rate, SLA metrics</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>KPI tracking per data product</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Historical performance analysis</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Dynamic statistical thresholding</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>Alert fatigue measurement</span></div>
+      </div>
+      <div class="system-flow">Execution → Metrics → DP Table → Monitoring</div>
+      <div class="card-impact">
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Data-driven operations</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Reduced alert noise</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Visibility into bottlenecks</span></div>
+      </div>
+    </div>
+
+    <!-- CARD L5 -->
+    <div class="level-card" id="card5"
+         style="--accent:#3b82f6; --accent-s:rgba(59,130,246,0.12);"
+         onclick="highlightLevel(5)">
+      <div class="card-state-badge" style="background:rgba(59,130,246,0.2);border-color:rgba(59,130,246,0.5)">TARGET</div>
+      <div class="card-level-num">
+        <span class="num-badge">5</span> Level 5
+      </div>
+      <div class="card-title">Optimized</div>
+      <div class="card-def">"Intelligent control plane with AI-driven self-optimization."</div>
+      <div class="card-caps">
+        <div class="cap-item"><div class="cap-dot"></div><span>🤖 AI compute recommendations</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>🚨 Alert correlation + suppression</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>🔁 Self-healing + circuit breakers</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>📈 SLA breach prediction</span></div>
+        <div class="cap-item"><div class="cap-dot"></div><span>🔄 Auto-tuning thresholds</span></div>
+      </div>
+      <div class="system-flow">Execution → Metrics → AI → Config Update → Execution</div>
+      <div class="card-impact">
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Minimal manual intervention</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Significant cost optimization</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Reduced MTTR + alert fatigue</span></div>
+        <div class="impact-item"><span class="impact-icon">✔</span><span>Scales without growing Ops</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SUMMARY TABLE -->
+<div class="summary-wrap">
+  <div style="font-family:'Space Mono';font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#64748b;margin-bottom:16px;display:flex;align-items:center;gap:10px">
+    <span style="display:block;width:30px;height:1px;background:#64748b"></span>
+    Summary Reference
+  </div>
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th>Level</th>
+        <th>Name</th>
+        <th>Signature</th>
+        <th>Mode</th>
+        <th>State</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="level-dot" style="background:#ef4444"></span>L1</td>
+        <td>Initial</td>
+        <td>Ad-hoc configs</td>
+        <td>Fragmented</td>
+        <td style="color:#ef4444">AS-IS</td>
+      </tr>
+      <tr>
+        <td><span class="level-dot" style="background:#f97316"></span>L2</td>
+        <td>Managed</td>
+        <td>Standardized metadata</td>
+        <td>Static</td>
+        <td style="color:#f97316">TO-BE</td>
+      </tr>
+      <tr>
+        <td><span class="level-dot" style="background:#eab308"></span>L3</td>
+        <td>Automated</td>
+        <td>Config-driven execution</td>
+        <td>Rule-based</td>
+        <td style="color:#eab308">—</td>
+      </tr>
+      <tr>
+        <td><span class="level-dot" style="background:#22c55e"></span>L4</td>
+        <td>Measurable</td>
+        <td>Metrics + feedback loop</td>
+        <td>Data-driven</td>
+        <td style="color:#22c55e">—</td>
+      </tr>
+      <tr>
+        <td><span class="level-dot" style="background:#3b82f6"></span>L5</td>
+        <td>Optimized</td>
+        <td>AI-driven + self-healing</td>
+        <td>Intelligent</td>
+        <td style="color:#3b82f6">TARGET</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   PARTICLE BACKGROUND
+════════════════════════════════════════════════════ */
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let W, H;
+
+function resizeCanvas() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function initParticles() {
+  particles = [];
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      color: ['#ef4444','#f97316','#eab308','#22c55e','#3b82f6'][Math.floor(Math.random() * 5)],
+      alpha: Math.random() * 0.4 + 0.1,
+    });
+  }
+}
+initParticles();
+
+function animateParticles() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color + Math.floor(p.alpha * 255).toString(16).padStart(2, '0');
+    ctx.fill();
+  });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+/* ════════════════════════════════════════════════════
+   SEQUENTIAL ANIMATION SEQUENCE
+════════════════════════════════════════════════════ */
+const nodeIds = ['node1','node2','node3','node4','node5'];
+const pathIds = ['path12','path23','path34','path45'];
+const particleIds = [['p12a','p12b'],['p23a','p23b'],['p34a','p34b'],['p45a','p45b']];
+const cardIds = ['card1','card2','card3','card4','card5'];
+
+function showNode(id, delay) {
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('visible');
+  }, delay);
+}
+
+function showPath(id, delay) {
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add('visible', 'animated');
+    }
+  }, delay);
+}
+
+function showParticles(ids, delay) {
+  setTimeout(() => {
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.opacity = '1';
+    });
+  }, delay);
+}
+
+function showCard(id, delay) {
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('visible');
+  }, delay);
+}
+
+function growProgressBar(duration) {
+  const bar = document.getElementById('progressRect');
+  const fill = document.getElementById('progressFill');
+  if (!bar) return;
+  const totalWidth = 1088;
+  let start = null;
+  function step(ts) {
+    if (!start) start = ts;
+    const progress = Math.min((ts - start) / duration, 1);
+    bar.setAttribute('width', totalWidth * progress);
+    fill.style.width = (progress * 100) + '%';
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// Staggered reveal sequence
+function runSequence() {
+  // Node 1 first
+  showNode('node1', 300);
+  showCard('card1', 600);
+
+  // Path 1→2, then node 2
+  showPath('path12', 1000);
+  showParticles(['p12a','p12b'], 1200);
+  showNode('node2', 1400);
+  showCard('card2', 1700);
+
+  // Path 2→3, then node 3
+  showPath('path23', 2000);
+  showParticles(['p23a','p23b'], 2200);
+  showNode('node3', 2400);
+  showCard('card3', 2700);
+
+  // Path 3→4, then node 4
+  showPath('path34', 2900);
+  showParticles(['p34a','p34b'], 3100);
+  showNode('node4', 3300);
+  showCard('card4', 3600);
+
+  // Path 4→5, then node 5
+  showPath('path45', 3800);
+  showParticles(['p45a','p45b'], 4000);
+  showNode('node5', 4200);
+  showCard('card5', 4500);
+
+  // Progress bar
+  setTimeout(() => growProgressBar(4200), 300);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(runSequence, 400);
+});
+
+/* ════════════════════════════════════════════════════
+   HIGHLIGHT LEVEL INTERACTION
+════════════════════════════════════════════════════ */
+let activeLevel = null;
+function highlightLevel(lvl) {
+  if (activeLevel === lvl) {
+    // Deselect
+    activeLevel = null;
+    cardIds.forEach(id => document.getElementById(id).classList.remove('active'));
+    return;
+  }
+  activeLevel = lvl;
+  cardIds.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (i + 1 === lvl) el.classList.add('active');
+    else el.classList.remove('active');
+  });
+  // Pulse SVG node
+  const nodeEl = document.getElementById('node' + lvl);
+  if (nodeEl) {
+    nodeEl.style.animation = 'none';
+    requestAnimationFrame(() => {
+      nodeEl.style.animation = 'pulse-glow 0.6s ease 2';
+    });
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   SVG NODE TOOLTIP
+════════════════════════════════════════════════════ */
+const tooltip = document.getElementById('tooltip');
+const ttTitle = document.getElementById('ttTitle');
+const ttBody = document.getElementById('ttBody');
+const colors = {1:'#ef4444',2:'#f97316',3:'#eab308',4:'#22c55e',5:'#3b82f6'};
+
+document.querySelectorAll('.level-node').forEach(node => {
+  node.addEventListener('mouseenter', (e) => {
+    const tt = node.dataset.tooltip;
+    const body = node.dataset.body;
+    if (!tt) return;
+    const lvl = parseInt(node.id.replace('node',''));
+    ttTitle.style.color = colors[lvl] || '#fff';
+    ttTitle.textContent = tt;
+    ttBody.textContent = body || '';
+    tooltip.classList.add('visible');
+  });
+  node.addEventListener('mousemove', (e) => {
+    tooltip.style.left = (e.clientX + 16) + 'px';
+    tooltip.style.top = (e.clientY - 10) + 'px';
+  });
+  node.addEventListener('mouseleave', () => {
+    tooltip.classList.remove('visible');
+  });
+  node.addEventListener('click', (e) => {
+    const lvl = parseInt(node.id.replace('node',''));
+    highlightLevel(lvl);
+    // Scroll to card
+    const card = document.getElementById('card' + lvl);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  node.style.cursor = 'pointer';
+});
+
+/* ════════════════════════════════════════════════════
+   SCROLL-BASED PROGRESS
+════════════════════════════════════════════════════ */
+window.addEventListener('scroll', () => {
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = (window.scrollY / docH) * 100;
+  document.getElementById('progressFill').style.width = Math.max(pct, 0) + '%';
+});
+
+/* ════════════════════════════════════════════════════
+   RIPPLE ANIMATION ON L1
+════════════════════════════════════════════════════ */
+function animateRipples() {
+  const r1a = document.getElementById('ripple1a');
+  const r1b = document.getElementById('ripple1b');
+  if (!r1a || !r1b) return;
+  let t = 0;
+  setInterval(() => {
+    t += 0.05;
+    const s = Math.sin(t) * 0.5 + 0.5;
+    if (r1a) r1a.setAttribute('r', 28 + s * 15);
+    if (r1a) r1a.setAttribute('opacity', 0.15 - s * 0.1);
+    if (r1b) r1b.setAttribute('r', 28 + (1 - s) * 20);
+    if (r1b) r1b.setAttribute('opacity', 0.08 - (1-s) * 0.05);
+  }, 50);
+}
+animateRipples();
+
+/* ════════════════════════════════════════════════════
+   FLOATING ANIMATION FOR NODES
+════════════════════════════════════════════════════ */
+nodeIds.forEach((id, i) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.animation = `float ${3 + i * 0.4}s ease-in-out ${i * 0.5}s infinite`;
+});
+</script>
+
+</body>
+</html>
